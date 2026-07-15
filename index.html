@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Studio — SILA</title>
+  <meta name="description" content="Генератор цветовой палитры и дизайн-токенов. Введите базовый цвет — получите полную систему оттенков 50–900 для вашего проекта.">
+  <meta property="og:title" content="SILA Color Studio">
+  <meta property="og:description" content="Генератор цветовой палитры и дизайн-токенов. Введите базовый цвет — получите полную систему оттенков 50–900.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://santhouse.github.io/color-studio">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Основная навигация">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-mark">S</div>
+          <div class="logo-text">
+            <div class="logo-title">SILA</div>
+            <div class="logo-subtitle">Color Studio</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Разделы приложения">
+        <div class="nav-indicator" id="navIndicator"></div>
+        <button class="nav-item active" type="button" data-section="generator" aria-current="page">
+          <span class="nav-icon">◐</span>
+          <span>Генератор</span>
+        </button>
+        <button class="nav-item" type="button" data-section="palette">
+          <span class="nav-icon">◧</span>
+          <span>Палитра</span>
+        </button>
+        <button class="nav-item" type="button" data-section="contrast">
+          <span class="nav-icon">◑</span>
+          <span>Контраст</span>
+        </button>
+        <button class="nav-item" type="button" data-section="history">
+          <span class="nav-icon">◷</span>
+          <span>История</span>
+        </button>
+        <button class="nav-item" type="button" data-section="settings">
+          <span class="nav-icon">◉</span>
+          <span>Настройки</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-label">Текущий цвет</div>
+        <div class="footer-color" id="sidebarColor">
+          <span class="footer-swatch" id="sidebarSwatch"></span>
+          <span class="footer-hex" id="sidebarHex">#FFFFFF</span>
+        </div>
+        <div class="footer-meta">v1.0 · 2026</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="main-header">
+        <div class="header-content">
+          <h1 class="header-title">Генератор палитры</h1>
+          <p class="header-subtitle">Введите любой цвет и получите полную систему оттенков для вашего проекта</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" id="randomBtn" type="button" title="Случайный цвет" aria-label="Случайный цвет"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+          <button class="btn-icon" id="copyAllBtn" type="button" title="Копировать все" aria-label="Копировать все"><i class="fa-solid fa-copy"></i></button>
+        </div>
+      </header>
+
+      <section class="app-view active" data-view="generator">
+      <!-- Input Section -->
+      <section class="input-section">
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">Ввод цвета</div>
+            <div class="card-badge">RGB</div>
+          </div>
+
+          <div class="hex-input-group">
+            <input type="text" class="hex-input" id="hexInput" value="#FFFFFF" placeholder="#000000" maxlength="7" inputmode="text" autocomplete="off">
+            <div class="color-picker-btn" id="pickerBtn" title="Выбрать цвет">
+              <div class="picker-btn-color" id="pickerBtnColor"></div>
+            </div>
+            <div class="custom-picker-popup" id="customPicker">
+              <div class="picker-popup-header">
+                <span class="picker-popup-title">Выбор цвета</span>
+                <button class="picker-popup-close" id="pickerClose" type="button" aria-label="Закрыть">✕</button>
+              </div>
+              <div class="picker-canvas-wrap">
+                <canvas class="picker-canvas" id="satBrightCanvas" width="220" height="220"></canvas>
+                <div class="picker-crosshair" id="pickerCrosshair">◯</div>
+              </div>
+              <div class="picker-hue-wrap">
+                <canvas class="picker-hue" id="hueCanvas" width="220" height="14"></canvas>
+                <div class="picker-hue-thumb" id="hueThumb"></div>
+              </div>
+              <div class="picker-preview-row">
+                <div class="picker-preview-swatch" id="pickerPreviewSwatch"></div>
+                <div class="picker-preview-codes">
+                  <span class="picker-preview-code is-hex" id="pickerPreviewHex">#FFFFFF</span>
+                  <span class="picker-preview-code" id="pickerPreviewRgb">rgb(255, 255, 255)</span>
+                </div>
+                <button class="picker-eye-btn" id="pickerEyeBtn" type="button" title="Пипетка" aria-label="Пипетка"><i class="fa-solid fa-eye-dropper"></i></button>
+              </div>
+              <input type="color" id="pickerEyeInput" style="display:none" aria-label="Пипетка выбора цвета">
+            </div>
+          </div>
+
+          <div class="sliders">
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Red</span>
+                <span class="label-value" id="rVal">228</span>
+              </div>
+              <input type="range" class="slider slider-r" id="rSlider" min="0" max="255" value="228">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Green</span>
+                <span class="label-value" id="gVal">84</span>
+              </div>
+              <input type="range" class="slider slider-g" id="gSlider" min="0" max="255" value="84">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Blue</span>
+                <span class="label-value" id="bVal">51</span>
+              </div>
+              <input type="range" class="slider slider-b" id="bSlider" min="0" max="255" value="51">
+            </div>
+            <div class="slider-group alpha-slider-group">
+              <div class="slider-label">
+                <span class="label-name">Alpha</span>
+                <span class="label-value" id="alphaVal">100%</span>
+              </div>
+              <input type="range" class="slider slider-alpha" id="alphaSlider" min="0" max="100" value="100" aria-label="Прозрачность">
+            </div>
+          </div>
+
+          <div class="preview-box" id="previewBox" data-hex="#FFFFFF"></div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">CMYK &amp; HSL</div>
+            <div class="card-badge">Print</div>
+          </div>
+
+          <div class="sliders">
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Cyan</span>
+                <span class="label-value" id="cVal">0%</span>
+              </div>
+              <input type="range" class="slider slider-c" id="cSlider" min="0" max="100" value="0">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Magenta</span>
+                <span class="label-value" id="mVal">63%</span>
+              </div>
+              <input type="range" class="slider slider-m" id="mSlider" min="0" max="100" value="63">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Yellow</span>
+                <span class="label-value" id="yVal">78%</span>
+              </div>
+              <input type="range" class="slider slider-y" id="ySlider" min="0" max="100" value="78">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span class="label-name">Key (Black)</span>
+                <span class="label-value" id="kVal">11%</span>
+              </div>
+              <input type="range" class="slider slider-k" id="kSlider" min="0" max="100" value="11">
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="info-label">HEX</div>
+              <div class="info-value" id="hexInfo">#FFFFFF</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">RGB</div>
+              <div class="info-value" id="rgbInfo">rgb(228, 84, 51)</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">HSL</div>
+              <div class="info-value" id="hslValue">hsl(12, 78%, 55%)</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">CMYK</div>
+              <div class="info-value" id="cmykInfo">cmyk(0%, 63%, 78%, 11%)</div>
+            </div>
+          </div>
+          <div class="alpha-summary">CMYK — субтрактивная цветовая модель для полиграфии</div>
+        </div>
+      </section>
+
+      <!-- Palette Section -->
+      <section class="palette-section" id="paletteContainer"></section>
+      </section>
+
+      <section class="app-view" data-view="palette">
+        <div class="view-heading">
+          <h2>Палитра</h2>
+          <p>Шкала 50-900, готовая к использованию в дизайн-системе.</p>
+        </div>
+        <section class="palette-section" id="paletteViewContainer"></section>
+      </section>
+
+      <section class="app-view" data-view="contrast">
+        <div class="view-heading">
+          <h2>Проверка контраста</h2>
+          <p>Сравните текущий цвет с фоном и проверьте соответствие WCAG.</p>
+        </div>
+        <div class="contrast-layout">
+          <div class="glass-card contrast-controls">
+            <div class="card-header">
+              <div class="card-title">Фон</div>
+              <button class="text-button" id="swapContrastBtn" type="button">Поменять местами</button>
+            </div>
+            <div class="hex-input-group">
+              <input type="text" class="hex-input" id="contrastBgInput" value="#FFFFFF" placeholder="#FFFFFF" maxlength="7" inputmode="text" autocomplete="off">
+              <div class="color-picker-btn contrast-picker" id="contrastPickerBtn">
+                <input type="color" id="contrastBgPicker" value="#FFFFFF">
+              </div>
+            </div>
+            <div class="contrast-color-row">
+              <span>Текст</span>
+              <strong id="contrastForeground">#FFFFFF</strong>
+            </div>
+          </div>
+          <div class="glass-card contrast-result-card">
+            <div class="contrast-preview" id="contrastPreview">
+              <span class="contrast-kicker">Проверка читаемости</span>
+              <h3 class="contrast-preview-title">Заголовок интерфейса</h3>
+              <p class="contrast-preview-text">Обычный текст 16 px. Для соответствия WCAG AA требуется контраст не менее 4.5:1.</p>
+              <p class="contrast-preview-large">Крупный текст 24 px</p>
+              <div class="contrast-samples">
+                <button class="contrast-sample-button" type="button">Основное действие</button>
+                <span class="contrast-sample-badge">Статус</span>
+                <span class="contrast-sample-muted">Вторичный текст</span>
+              </div>
+            </div>
+            <div class="contrast-metrics">
+              <div><span>Контраст с учётом alpha</span><strong id="contrastRatio">--</strong></div>
+              <div><span>Обычный текст: AA / AAA</span><strong id="contrastNormal">--</strong></div>
+              <div><span>Крупный текст: AA / AAA</span><strong id="contrastLarge">--</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-view" data-view="history">
+        <div class="view-heading view-heading-row">
+          <div>
+            <h2>История цветов</h2>
+            <p>Последние использованные базовые цвета сохраняются в этом браузере.</p>
+          </div>
+          <button class="text-button" id="clearHistoryBtn" type="button">Очистить</button>
+        </div>
+        <div class="history-grid" id="historyContainer"></div>
+      </section>
+
+      <section class="app-view" data-view="settings">
+        <div class="view-heading">
+          <h2>Настройки</h2>
+          <p>Управляйте отображением палитры и поведением генератора.</p>
+        </div>
+        <div class="settings-list">
+          <label class="settings-row">
+            <span><strong>Расширенные палитры</strong><small>Показывать светлые, серые, тёмные и alpha-варианты.</small></span>
+            <input id="showExtendedPalettes" type="checkbox" checked>
+          </label>
+          <label class="settings-row">
+            <span><strong>История цветов</strong><small>Автоматически сохранять использованные цвета.</small></span>
+            <input id="saveHistory" type="checkbox" checked>
+          </label>
+          <label class="settings-row">
+            <span><strong>HEX-коды на карточках</strong><small>Показывать код каждого оттенка без наведения.</small></span>
+            <input id="showHexCodes" type="checkbox" checked>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Panel -->
+    <aside class="right-panel" aria-label="Форматы и экспорт цвета">
+      <div class="panel-section">
+        <button class="collapse-header" type="button" aria-expanded="true" data-target="formatsBody">
+          <span>Форматы цвета</span>
+          <span class="collapse-arrow">▾</span>
+        </button>
+        <div class="collapse-body" id="formatsBody">
+          <div id="formatsContainer"></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <button class="collapse-header" type="button" aria-expanded="true" data-target="exportBody">
+          <span>Экспорт палитры</span>
+          <span class="collapse-arrow">▾</span>
+        </button>
+        <div class="collapse-body" id="exportBody">
+          <button class="export-btn primary" type="button" data-format="json">
+            <span class="export-icon">{ }</span>
+            <span>JSON</span>
+          </button>
+          <button class="export-btn" type="button" data-format="md">
+            <span class="export-icon">#</span>
+            <span>Markdown</span>
+          </button>
+          <button class="export-btn" type="button" data-format="css">
+            <span class="export-icon">◆</span>
+            <span>CSS Variables</span>
+          </button>
+          <button class="export-btn" type="button" data-format="scss">
+            <span class="export-icon">◇</span>
+            <span>SCSS</span>
+          </button>
+          <button class="export-btn" type="button" data-format="txt">
+            <span class="export-icon">📄</span>
+            <span>Plain Text</span>
+          </button>
+          <button class="export-btn" type="button" data-format="ase">
+            <span class="export-icon">⊕</span>
+            <span>Adobe ASE (info)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <button class="collapse-header" type="button" aria-expanded="true" data-target="infoBody">
+          <span>Информация</span>
+          <span class="collapse-arrow">▾</span>
+        </button>
+        <div class="collapse-body" id="infoBody">
+          <div class="info-block">
+            <div class="info-row">
+              <span class="info-row-label">Luminance</span>
+              <span class="info-row-value" id="luminanceVal">0.35</span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">WCAG AA</span>
+              <span class="info-row-value" id="wcagAA">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">WCAG AAA</span>
+              <span class="info-row-value" id="wcagAAA">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span class="toast-icon">✓</span>
+    <span class="toast-text" id="toastText">Скопировано!</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
