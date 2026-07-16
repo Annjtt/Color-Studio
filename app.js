@@ -364,40 +364,65 @@
         'Основные оттенки (50-900)',
         '10 токенов: от самого светлого оттенка 50 до самого тёмного 900. Базовый цвет всегда находится на отметке 500.',
         Object.entries(scale),
-        true
+        'scale'
       );
       const extendedPalettes = state.settings.showExtendedPalettes ? `
         ${renderPaletteSection(
           'Светлые оттенки',
           'Создаются добавлением белого цвета к базовому. Пастельные тона для мягких фонов и подсветки.',
           lightTints.map((c, i) => [i, c]),
-          false
+          'lightTints'
         )}
         ${renderPaletteSection(
           'Серые оттенки',
           'Создаются десатурацией базового цвета. Приглушённые оттенки для сложных интерфейсных сочетаний.',
           grayTints.map((c, i) => [i, c]),
-          false
+          'grayTints'
         )}
         ${renderPaletteSection(
           'Тёмные оттенки',
           'Создаются добавлением чёрного к базовому. Глубокие тона для фонов, hover-состояний и контрастных блоков.',
           darkShades.map((c, i) => [i, c]),
-          false
+          'darkShades'
         )}
         ${renderAlphaSection(alphaScale)}
       ` : '';
+      const allPalettes = `
+        ${primaryScale}
+        ${renderPaletteSection(
+          'Светлые оттенки',
+          'Создаются добавлением белого цвета к базовому. Пастельные тона для мягких фонов и подсветки.',
+          lightTints.map((c, i) => [i, c]),
+          'lightTints'
+        )}
+        ${renderPaletteSection(
+          'Серые оттенки',
+          'Создаются десатурацией базового цвета. Приглушённые оттенки для сложных интерфейсных сочетаний.',
+          grayTints.map((c, i) => [i, c]),
+          'grayTints'
+        )}
+        ${renderPaletteSection(
+          'Тёмные оттенки',
+          'Создаются добавлением чёрного к базовому. Глубокие тона для фонов, hover-состояний и контрастных блоков.',
+          darkShades.map((c, i) => [i, c]),
+          'darkShades'
+        )}
+        ${renderAlphaSection(alphaScale)}
+      `;
 
       DOM.paletteContainer.innerHTML = primaryScale + extendedPalettes;
-      DOM.paletteViewContainer.innerHTML = primaryScale;
+      DOM.paletteViewContainer.innerHTML = allPalettes;
     }
   
-    function renderPaletteSection(title, desc, entries, isScale) {
+    function renderPaletteSection(title, desc, entries, paletteKey) {
       let html = `
         <div class="palette-card">
           <div class="palette-header">
-            <div class="palette-title">${title}</div>
-            <div class="palette-desc">${desc}</div>
+            <div>
+              <div class="palette-title">${title}</div>
+              <div class="palette-desc">${desc}</div>
+            </div>
+            <button class="palette-export-btn" data-palette-key="${paletteKey}" type="button" title="Экспорт палитры"><i class="fa-solid fa-download"></i></button>
           </div>
           <div class="color-grid">
       `;
@@ -405,8 +430,8 @@
       for (const [key, color] of entries) {
         const hex = ColorUtils.rgbToHex(color.r, color.g, color.b);
         const textColor = ContrastUtils.getContrastColor(color.r, color.g, color.b);
-        const isBase = isScale && key === '500';
-        const label = isScale ? key : '';
+        const isBase = paletteKey === 'scale' && key === '500';
+        const label = paletteKey === 'scale' ? key : '';
   
         html += `
           <div class="color-swatch ${isBase ? 'base' : ''}"
@@ -417,6 +442,7 @@
             <div class="swatch-bottom">
               <span class="swatch-label">${label}</span>
               <span class="swatch-hex">${hex}</span>
+              ${isBase ? '<span class="swatch-star"><i class="fa-solid fa-star"></i></span>' : ''}
             </div>
           </div>
         `;
@@ -430,11 +456,14 @@
       let html = `
         <div class="palette-card">
           <div class="palette-header">
-            <div class="palette-title">Прозрачность (Alpha)</div>
-            <div class="palette-desc">
-              Шкала прозрачности базового цвета. Используется для overlay-эффектов,
-              полупрозрачных фонов и слоёв.
+            <div>
+              <div class="palette-title">Прозрачность (Alpha)</div>
+              <div class="palette-desc">
+                Шкала прозрачности базового цвета. Используется для overlay-эффектов,
+                полупрозрачных фонов и слоёв.
+              </div>
             </div>
+            <button class="palette-export-btn" data-palette-key="alphaScale" type="button" title="Экспорт палитры"><i class="fa-solid fa-download"></i></button>
           </div>
           <div class="color-grid">
       `;
@@ -754,17 +783,16 @@
         item.toggleAttribute('aria-current', active);
         if (active && !skipIndicator) setIndicator(item, true);
       });
-      const titles = {
-        generator: ['Генератор палитры', 'Введите любой цвет и получите полную систему оттенков для вашего проекта'],
-        palette: ['Палитра оттенков', 'Готовая шкала дизайн-токенов от 50 до 900'],
-        contrast: ['Проверка контраста', 'Проверьте читаемость текущего цвета по стандарту WCAG'],
-        history: ['История цветов', 'Выберите ранее использованный цвет или очистите список'],
-        settings: ['Настройки', 'Настройте вывод палитры и сохранение истории']
-      };
-      document.querySelector('.header-title').textContent = titles[view][0];
-      document.querySelector('.header-subtitle').textContent = titles[view][1];
       if (view === 'history') renderHistory();
       if (view === 'contrast') updateContrastView();
+      if (view === 'harmony') {
+        const h = ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b);
+        document.getElementById('harmonyPickerColor').style.background = h;
+        document.getElementById('harmonyHex').value = h;
+        document.getElementById('harmonyCountDisplay').textContent = harmonyState.count;
+        harmonyRenderPills();
+        harmonyUpdate();
+      }
     }
 
     function restoreHistoryColor(index) {
@@ -1162,6 +1190,433 @@
         indicator.classList.add('visible');
       }
 
+      // Harmony event handlers
+      const harmonyHex = document.getElementById('harmonyHex');
+      const harmonyPicker = document.getElementById('harmonyPicker');
+      const harmonyPickerColor = document.getElementById('harmonyPickerColor');
+      const harmonyRandomBtn = document.getElementById('harmonyRandomBtn');
+      const harmonyRegenerateBtn = document.getElementById('harmonyRegenerateBtn');
+      const harmonyCountDown = document.getElementById('harmonyCountDown');
+      const harmonyCountUp = document.getElementById('harmonyCountUp');
+      const harmonyExportJson = document.getElementById('harmonyExportJson');
+      const harmonyExportCss = document.getElementById('harmonyExportCss');
+      const harmonyExportMd = document.getElementById('harmonyExportMd');
+      const harmonyExportPng = document.getElementById('harmonyExportPng');
+      const harmonyExportPalettePng = document.getElementById('harmonyExportPalettePng');
+      const harmonySyncBtn = document.getElementById('harmonySyncBtn');
+      const harmonyPalettesHeader = document.getElementById('harmonyPalettesHeader');
+
+      function harmonyHexToState(hex) {
+        const rgb = ColorUtils.hexToRgb(hex);
+        if (!rgb) return false;
+        harmonyState.baseColor = rgb;
+        harmonyPickerColor.style.background = hex;
+        harmonyHex.value = hex;
+        return true;
+      }
+
+      harmonyHex.addEventListener('input', (e) => {
+        const hex = e.target.value.trim();
+        if (hex.length === 7 && /^#[0-9a-f]{6}$/i.test(hex)) {
+          if (harmonyHexToState(hex)) harmonyUpdate();
+        }
+      });
+
+      harmonyHex.addEventListener('blur', (e) => {
+        const hex = e.target.value.trim();
+        if (!harmonyHexToState(hex)) {
+          e.target.value = ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b);
+        } else {
+          harmonyUpdate();
+        }
+      });
+
+      harmonyPicker.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.value = ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b);
+        input.addEventListener('input', () => {
+          if (harmonyHexToState(input.value)) harmonyUpdate();
+        });
+        input.click();
+      });
+
+      harmonyRandomBtn.addEventListener('click', (e) => {
+        harmonyState.baseColor = {
+          r: Math.floor(Math.random() * 256),
+          g: Math.floor(Math.random() * 256),
+          b: Math.floor(Math.random() * 256)
+        };
+        const hex = ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b);
+        harmonyPickerColor.style.background = hex;
+        harmonyHex.value = hex;
+        harmonyUpdate();
+        showConfetti(harmonyState.baseColor, e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2);
+      });
+
+      harmonyRegenerateBtn.addEventListener('click', () => {
+        const hsl = ColorUtils.rgbToHsl(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b);
+        const shift = (Math.random() * 60 - 30 + 360) % 360;
+        const newHue = ((hsl.h + shift) + 360) % 360;
+        const rgb = ColorUtils.hslToRgb(newHue, hsl.s, hsl.l);
+        harmonyState.baseColor = rgb;
+        const hex = ColorUtils.rgbToHex(rgb.r, rgb.g, rgb.b);
+        harmonyPickerColor.style.background = hex;
+        harmonyHex.value = hex;
+        harmonyUpdate();
+      });
+
+      harmonySyncBtn.addEventListener('click', () => {
+        const hex = ColorUtils.rgbToHex(state.color.r, state.color.g, state.color.b);
+        harmonyState.baseColor = { ...state.color };
+        harmonyPickerColor.style.background = hex;
+        harmonyHex.value = hex;
+        harmonyUpdate();
+      });
+
+      document.getElementById('harmonyPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.harmony-pill');
+        if (!pill) return;
+        document.querySelectorAll('.harmony-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        harmonyState.type = pill.dataset.type;
+        harmonyUpdate();
+      });
+
+      harmonyCountDown.addEventListener('click', () => {
+        if (harmonyState.count > 2) {
+          harmonyState.count--;
+          document.getElementById('harmonyCountDisplay').textContent = harmonyState.count;
+          harmonyUpdate();
+        }
+      });
+
+      harmonyCountUp.addEventListener('click', () => {
+        if (harmonyState.count < 8) {
+          harmonyState.count++;
+          document.getElementById('harmonyCountDisplay').textContent = harmonyState.count;
+          harmonyUpdate();
+        }
+      });
+
+      // Harmony grid: copy hex on swatch click
+      document.getElementById('harmonyGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('.harmony-color-card');
+        if (!card) return;
+        const idx = +card.dataset.index;
+        const hex = harmonyState.colors[idx]?.hex;
+        if (hex) window.SILA.copyColor(hex, e);
+      });
+
+      harmonyExportJson.addEventListener('click', () => {
+        const data = {
+          baseColor: ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b),
+          type: harmonyState.type,
+          colors: harmonyState.colors.map(c => c.hex),
+          palettes: harmonyState.palettes
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sila-harmony.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Экспортировано: sila-harmony.json');
+      });
+
+      harmonyExportCss.addEventListener('click', () => {
+        let css = ':root {\n';
+        harmonyState.colors.forEach((c, i) => {
+          css += `  --harmony-color-${i + 1}: ${c.hex};\n`;
+        });
+        css += '}\n';
+        const blob = new Blob([css], { type: 'text/css' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sila-harmony.css';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Экспортировано: sila-harmony.css');
+      });
+
+      harmonyExportMd.addEventListener('click', () => {
+        const lines = ['# SILA Harmony\n', '**Base**: ' + ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b) + ' | **Type**: ' + (harmonyTypes.find(t => t.id === harmonyState.type)?.label || '') + '\n'];
+        harmonyState.colors.forEach((c, i) => {
+          lines.push('- **Color ' + (i + 1) + '**: `' + c.hex + '`');
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sila-harmony.md';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Экспортировано: sila-harmony.md');
+      });
+
+      harmonyExportPng.addEventListener('click', () => harmonyExportImage('png'));
+
+      harmonyExportPalettePng.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!harmonyState.palettes.length) {
+          showToast('Сначала сгенерируйте палитры');
+          return;
+        }
+        const rect = harmonyExportPalettePng.getBoundingClientRect();
+        palettePopup.querySelectorAll('.popup-option').forEach(opt => {
+          delete opt.dataset.paletteIdx;
+          opt.dataset.source = 'harmony-all';
+        });
+        palettePopup.style.left = Math.min(rect.left, window.innerWidth - 160) + 'px';
+        palettePopup.style.top = (rect.bottom + 4) + 'px';
+        palettePopup.hidden = false;
+      });
+
+      // Per-palette popup export
+      const palettePopup = document.getElementById('palettePopup');
+      let activePaletteIdx = -1;
+      let _exportSource = 'harmony';
+
+      function showPalettePopup(btn, source) {
+        _exportSource = source;
+        const rect = btn.getBoundingClientRect();
+        palettePopup.querySelectorAll('.popup-option').forEach(opt => {
+          delete opt.dataset.paletteIdx;
+          opt.dataset.source = source;
+        });
+        palettePopup.style.left = Math.min(rect.left, window.innerWidth - 160) + 'px';
+        palettePopup.style.top = (rect.bottom + 4) + 'px';
+        palettePopup.hidden = false;
+      }
+
+      // Generator / Palette view export buttons
+      DOM.paletteContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('.palette-export-btn[data-palette-key]');
+        if (!btn) return;
+        e.stopPropagation();
+        showPalettePopup(btn, btn.dataset.paletteKey);
+      });
+      DOM.paletteViewContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('.palette-export-btn[data-palette-key]');
+        if (!btn) return;
+        e.stopPropagation();
+        showPalettePopup(btn, btn.dataset.paletteKey);
+      });
+
+      // Harmony palettes export buttons
+      document.getElementById('harmonyPalettesBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.palette-export-btn');
+        if (!btn) return;
+        e.stopPropagation();
+        _exportSource = 'harmony';
+        activePaletteIdx = +btn.dataset.palette;
+        showPalettePopup(btn, 'harmony');
+        palettePopup.querySelectorAll('.popup-option').forEach(opt => {
+          opt.dataset.paletteIdx = activePaletteIdx;
+        });
+      });
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Экспортировано: ' + filename);
+      }
+
+      palettePopup.addEventListener('click', (e) => {
+        const opt = e.target.closest('.popup-option');
+        if (!opt) return;
+        palettePopup.hidden = true;
+
+        const format = opt.dataset.format;
+        const source = opt.dataset.source;
+
+        if (source === 'harmony-all') {
+          palettePopup.hidden = true;
+          const palettes = harmonyState.palettes;
+          if (!palettes.length) return;
+
+          if (format === 'png') {
+            const swatchW = 160, gap = 2, labelH = 30;
+            const perPaletteH = labelH + 10;
+            const maxPerRow = 10;
+            const scaleKeys = Object.keys(palettes[0].scale);
+            const perRow = Math.min(scaleKeys.length, maxPerRow);
+            const rows = Math.ceil(scaleKeys.length / maxPerRow);
+            const swatchH = rows > 1 ? 120 : 150;
+            const paletteW = perRow * swatchW + (perRow - 1) * gap;
+            const paletteH = perPaletteH + rows * swatchH + (rows - 1) * gap;
+            const totalH = palettes.length * paletteH + (palettes.length - 1) * 8;
+            const totalW = Math.max(paletteW, 400);
+            const dpr = window.devicePixelRatio || 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = totalW * dpr;
+            canvas.height = (totalH + 20) * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalW, totalH + 20);
+            palettes.forEach((p, pi) => {
+              const y = pi * (paletteH + 8) + 10;
+              ctx.fillStyle = '#000000';
+              ctx.font = 'bold 13px Inter, sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText('Палитра: ' + p.hex, 8, y + 18);
+              const entries = Object.entries(p.scale);
+              entries.forEach(([key, color], si) => {
+                const row = Math.floor(si / perRow);
+                const col = si % perRow;
+                const x = col * (swatchW + gap);
+                const yStart = y + perPaletteH + row * (swatchH + gap);
+                const cHex = ColorUtils.rgbToHex(color.r, color.g, color.b);
+                ctx.fillStyle = cHex;
+                ctx.fillRect(x, yStart, swatchW, swatchH);
+                if (key === '500') {
+                  ctx.fillStyle = ContrastUtils.getContrastColor(color.r, color.g, color.b);
+                  ctx.font = '16px sans-serif';
+                  ctx.textAlign = 'right';
+                  ctx.fillText('★', x + swatchW - 6, yStart + 18);
+                }
+                ctx.fillStyle = ContrastUtils.getContrastColor(color.r, color.g, color.b);
+                ctx.font = '13px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(key, x + swatchW / 2, yStart + swatchH - 8);
+                ctx.fillText(cHex, x + swatchW / 2, yStart + swatchH - 24);
+              });
+            });
+            canvas.toBlob((blob) => downloadBlob(blob, 'sila-palettes-50-900.png'), 'image/png');
+          } else if (format === 'json') {
+            const data = palettes.map(p => {
+              const scale = {};
+              Object.entries(p.scale).forEach(([k, v]) => { scale[k] = ColorUtils.rgbToHex(v.r, v.g, v.b); });
+              return { hex: p.hex, scale };
+            });
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            downloadBlob(blob, 'sila-harmony-palettes.json');
+          } else if (format === 'css') {
+            let css = '';
+            palettes.forEach(p => {
+              css += '/* ' + p.hex + ' */\n';
+              Object.entries(p.scale).forEach(([k, v]) => { css += '  --h' + p.hex.replace('#', '').toLowerCase() + '-' + k + ': ' + ColorUtils.rgbToHex(v.r, v.g, v.b) + ';\n'; });
+              css += '\n';
+            });
+            const blob = new Blob([css], { type: 'text/css' });
+            downloadBlob(blob, 'sila-harmony-palettes.css');
+          } else if (format === 'md') {
+            const lines = ['# Harmony Palettes\n'];
+            palettes.forEach(p => {
+              lines.push('## ' + p.hex + '\n');
+              Object.entries(p.scale).forEach(([k, v]) => { lines.push('- **' + k + '**: `' + ColorUtils.rgbToHex(v.r, v.g, v.b) + '`'); });
+              lines.push('');
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+            downloadBlob(blob, 'sila-harmony-palettes.md');
+          }
+          return;
+        }
+
+        let hex, scale;
+
+        if (source === 'harmony') {
+          const idx = +opt.dataset.paletteIdx;
+          const p = harmonyState.palettes[idx];
+          if (!p) return;
+          hex = p.hex;
+          scale = p.scale;
+        } else if (state.palette && state.palette[source]) {
+          const raw = state.palette[source];
+          hex = ColorUtils.rgbToHex(state.color.r, state.color.g, state.color.b);
+          if (Array.isArray(raw)) {
+            scale = {};
+            raw.forEach((c, i) => {
+              const label = c.alpha != null ? c.alpha + '%' : (i * 100) + '';
+              scale[label] = c;
+            });
+          } else {
+            scale = raw;
+          }
+        } else {
+          return;
+        }
+
+        const safeHex = hex.replace('#', '');
+        const entries = Object.entries(scale);
+
+        if (format === 'png') {
+          const swatchW = 160, gap = 2, labelH = 28;
+          const maxPerRow = 10;
+          const rows = Math.ceil(entries.length / maxPerRow);
+          const swatchH = rows > 1 ? 130 : 160;
+          const perRow = Math.min(entries.length, maxPerRow);
+          const totalW = perRow * swatchW + (perRow - 1) * gap;
+          const totalH = labelH + rows * swatchH + (rows - 1) * gap + 12;
+          const dpr = window.devicePixelRatio || 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = totalW * dpr;
+          canvas.height = totalH * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, totalW, totalH);
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(hex, 8, 20);
+          entries.forEach(([key, color], si) => {
+            const row = Math.floor(si / perRow);
+            const col = si % perRow;
+            const x = col * (swatchW + gap);
+            const y = labelH + row * (swatchH + gap);
+            const cHex = ColorUtils.rgbToHex(color.r, color.g, color.b);
+            ctx.save();
+            if (color.alpha != null) ctx.globalAlpha = color.alpha / 100;
+            ctx.fillStyle = cHex;
+            ctx.fillRect(x, y, swatchW, swatchH);
+            ctx.restore();
+            const textColor = color.alpha != null
+              ? ContrastUtils.getContrastColorWithAlpha(color.r, color.g, color.b, color.alpha, 255, 255, 255)
+              : ContrastUtils.getContrastColor(color.r, color.g, color.b);
+            if (key === '500') {
+              ctx.fillStyle = textColor;
+              ctx.font = '16px sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText('★', x + swatchW - 6, y + 20);
+            }
+            ctx.fillStyle = textColor;
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(key, x + swatchW / 2, y + swatchH - 8);
+            ctx.fillText(cHex, x + swatchW / 2, y + swatchH - 22);
+          });
+          canvas.toBlob((blob) => downloadBlob(blob, 'sila-palette-' + safeHex + '.png'), 'image/png');
+        } else if (format === 'json') {
+          const data = { hex, scale: {} };
+          entries.forEach(([k, v]) => { data.scale[k] = ColorUtils.rgbToHex(v.r, v.g, v.b); });
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          downloadBlob(blob, 'sila-palette-' + safeHex + '.json');
+        } else if (format === 'css') {
+          let css = ':root {\n';
+          entries.forEach(([k, v]) => { css += '  --p' + k + ': ' + ColorUtils.rgbToHex(v.r, v.g, v.b) + ';\n'; });
+          css += '}\n';
+          const blob = new Blob([css], { type: 'text/css' });
+          downloadBlob(blob, 'sila-palette-' + safeHex + '.css');
+        } else if (format === 'md') {
+          const lines = ['# Palette ' + hex + '\n'];
+          entries.forEach(([k, v]) => { lines.push('- **' + k + '**: `' + ColorUtils.rgbToHex(v.r, v.g, v.b) + '`'); });
+          const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+          downloadBlob(blob, 'sila-palette-' + safeHex + '.md');
+        }
+      });
+
+      document.addEventListener('click', () => { palettePopup.hidden = true; });
+
       // Init indicator position
       const firstActive = document.querySelector('.nav-item.active');
       if (firstActive) setIndicator(firstActive, true);
@@ -1275,6 +1730,250 @@
       showCopyAnimation(event, card.getBoundingClientRect());
     }
   
+    // ==========================================
+    // Harmony (Color Harmonies)
+    // ==========================================
+
+    const harmonyTypes = [
+      { id: 'complementary', label: 'Комплементарные', desc: 'Противоположные цвета на круге' },
+      { id: 'splitComplementary', label: 'Раздельно-комп.', desc: 'Цвет + два соседних от противоположного' },
+      { id: 'triadic', label: 'Триада', desc: 'Три равноудалённых цвета на круге' },
+      { id: 'tetradic', label: 'Тетрада', desc: 'Четыре цвета, две пары противоположных' },
+      { id: 'analogous', label: 'Аналоговые', desc: 'Соседние цвета на круге' },
+      { id: 'monochromatic', label: 'Монохромные', desc: 'Один тон с разной насыщенностью' }
+    ];
+
+    const savedHarmony = loadStoredJson('sila-harmony-state', null);
+    const harmonyState = {
+      baseColor: savedHarmony?.baseColor ? ColorUtils.hexToRgb(savedHarmony.baseColor) || { ...state.color } : { ...state.color },
+      type: savedHarmony?.type || 'complementary',
+      count: savedHarmony?.count || 4,
+      colors: [],
+      palettes: []
+    };
+
+    function harmonySaveState() {
+      try {
+        localStorage.setItem('sila-harmony-state', JSON.stringify({
+          baseColor: ColorUtils.rgbToHex(harmonyState.baseColor.r, harmonyState.baseColor.g, harmonyState.baseColor.b),
+          type: harmonyState.type,
+          count: harmonyState.count
+        }));
+      } catch {}
+    }
+
+    function harmonyGetAngles(hue, n) {
+      if (harmonyState.type === 'monochromatic') return [];
+      const type = harmonyTypes.find(t => t.id === harmonyState.type);
+      let offsets;
+      if (type.id === 'complementary') {
+        offsets = Array.from({ length: n }, (_, i) => (i / (n - 1 || 1)) * 180);
+      } else if (type.id === 'splitComplementary') {
+        offsets = Array.from({ length: n }, (_, i) => 150 + (i / (n - 1 || 1)) * 60);
+      } else if (type.id === 'triadic') {
+        offsets = Array.from({ length: n }, (_, i) => (i / (n - 1 || 1)) * 240);
+      } else if (type.id === 'tetradic') {
+        if (n <= 4) {
+          offsets = [0, 60, 180, 240].slice(0, n);
+        } else {
+          offsets = Array.from({ length: n }, (_, i) => (i / (n - 1 || 1)) * 240);
+        }
+      } else if (type.id === 'analogous') {
+        offsets = Array.from({ length: n }, (_, i) => (i / (n - 1 || 1)) * 60);
+      } else {
+        offsets = Array.from({ length: n }, (_, i) => (i / n) * 360);
+      }
+      return offsets.map(a => ((hue + a) % 360 + 360) % 360);
+    }
+
+    function harmonyGenerateColors() {
+      const { r, g, b } = harmonyState.baseColor;
+      const hsl = ColorUtils.rgbToHsl(r, g, b);
+      const h = hsl.h, s = hsl.s, l = hsl.l;
+      const n = harmonyState.count;
+      const colors = [];
+
+      if (harmonyState.type === 'monochromatic') {
+        for (let i = 0; i < n; i++) {
+          const sf = 0.3 + (i / (n - 1 || 1)) * 0.7;
+          const lf = 0.25 + (i / (n - 1 || 1)) * 0.5;
+          const rgb = ColorUtils.hslToRgb(h, s * sf, 20 + lf * 60);
+          colors.push({ hex: ColorUtils.rgbToHex(rgb.r, rgb.g, rgb.b), rgb, h, s: s * sf, l: 20 + lf * 60 });
+        }
+      } else {
+        const hues = harmonyGetAngles(h, n);
+        for (const hue of hues) {
+          const rgb = ColorUtils.hslToRgb(hue, s, l);
+          colors.push({ hex: ColorUtils.rgbToHex(rgb.r, rgb.g, rgb.b), rgb, h: hue, s, l });
+        }
+      }
+      harmonyState.colors = colors;
+    }
+
+    function harmonyRenderWheel() {
+      const canvas = document.getElementById('harmonyWheel');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) - 4;
+      const imgData = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = x - cx, dy = y - cy;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > r) continue;
+          const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 90) % 360;
+          const rgb = ColorUtils.hslToRgb(angle, 100, 50);
+          const idx = (y * w + x) * 4;
+          imgData.data[idx] = rgb.r;
+          imgData.data[idx + 1] = rgb.g;
+          imgData.data[idx + 2] = rgb.b;
+          imgData.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      // Draw harmony markers
+      const { r: br, g: bg, b: bb } = harmonyState.baseColor;
+      const hsl = ColorUtils.rgbToHsl(br, bg, bb);
+      const hues = harmonyState.type === 'monochromatic' ? [hsl.h] : harmonyGetAngles(hsl.h, harmonyState.count);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      for (const hue of hues) {
+        const rad = ((hue - 90) * Math.PI) / 180;
+        const mx = cx + Math.cos(rad) * (r - 2);
+        const my = cy + Math.sin(rad) * (r - 2);
+        ctx.beginPath();
+        ctx.arc(mx, my, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fill();
+      }
+    }
+
+    function harmonyRender() {
+      const grid = document.getElementById('harmonyGrid');
+      if (!grid) return;
+      grid.innerHTML = harmonyState.colors.map((c, i) => {
+        const textColor = ContrastUtils.getContrastColor(c.rgb.r, c.rgb.g, c.rgb.b);
+        return `
+          <div class="harmony-color-card" data-index="${i}">
+            <div class="harmony-color-swatch" style="background:${c.hex}">
+              <span class="harmony-color-hex" style="color:${textColor}">${c.hex}</span>
+            </div>
+          </div>`;
+      }).join('');
+      harmonyRenderWheel();
+    }
+
+    function harmonyRenderPills() {
+      const container = document.getElementById('harmonyPills');
+      if (!container) return;
+      const icons = {
+        complementary: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="4.5" r="3" fill="currentColor"/><circle cx="11" cy="17.5" r="3" fill="currentColor"/><line x1="11" y1="7.5" x2="11" y2="14.5" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>',
+        splitComplementary: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="4" r="3" fill="currentColor"/><circle cx="5" cy="17" r="2.5" fill="currentColor"/><circle cx="17" cy="17" r="2.5" fill="currentColor"/></svg>',
+        triadic: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="4" r="3" fill="currentColor"/><circle cx="4" cy="17" r="3" fill="currentColor"/><circle cx="18" cy="17" r="3" fill="currentColor"/></svg>',
+        tetradic: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="5" cy="5" r="3" fill="currentColor"/><circle cx="17" cy="5" r="3" fill="currentColor"/><circle cx="5" cy="17" r="3" fill="currentColor"/><circle cx="17" cy="17" r="3" fill="currentColor"/></svg>',
+        analogous: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="4" cy="11" r="3" fill="currentColor"/><circle cx="11" cy="11" r="3" fill="currentColor"/><circle cx="18" cy="11" r="3" fill="currentColor"/><line x1="7" y1="11" x2="15" y2="11" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>',
+        monochromatic: '<svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="4" r="3" fill="currentColor" opacity="0.4"/><circle cx="11" cy="11" r="3" fill="currentColor" opacity="0.6"/><circle cx="11" cy="18" r="3" fill="currentColor"/></svg>'
+      };
+      container.innerHTML = harmonyTypes.map(t =>
+        `<button class="harmony-pill ${t.id === harmonyState.type ? 'active' : ''}" data-type="${t.id}" title="${t.desc}">${icons[t.id] || ''}<span>${t.label}</span></button>`
+      ).join('');
+    }
+
+    function harmonyUpdate() {
+      harmonyGenerateColors();
+      harmonyRender();
+      harmonyGeneratePalettes();
+      harmonySaveState();
+    }
+
+    function harmonyRenderSwatches(scale) {
+      return Object.entries(scale).map(([key, color]) => {
+        const hex = ColorUtils.rgbToHex(color.r, color.g, color.b);
+        const textColor = ContrastUtils.getContrastColor(color.r, color.g, color.b);
+        const isBase = key === '500';
+        return `
+          <div class="color-swatch ${isBase ? 'base' : ''}"
+               style="background:${hex}; color:${textColor};"
+               onclick="window.SILA.copyColor('${hex}', event)"
+               title="${hex}">
+            ${isBase ? '<span class="swatch-star"><i class="fa-solid fa-star"></i></span>' : ''}
+            <div class="swatch-bottom">
+              <span class="swatch-label">${key}</span>
+              <span class="swatch-hex">${hex}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function harmonyGeneratePalettes() {
+      const container = document.getElementById('harmonyPalettesBody');
+      if (!container) return;
+      harmonyState.palettes = [];
+      let html = '';
+      harmonyState.colors.forEach((c, i) => {
+        const scale = ColorUtils.generateScale(c.rgb.r, c.rgb.g, c.rgb.b);
+        harmonyState.palettes.push({ hex: c.hex, scale });
+        html += `
+          <div class="palette-card" data-palette="${i}">
+            <div class="palette-header">
+              <div class="palette-title">Палитра #${i + 1}: ${c.hex}</div>
+              <button class="palette-export-btn" data-palette="${i}" type="button" title="Экспорт палитры"><i class="fa-solid fa-download"></i></button>
+            </div>
+            <div class="color-grid">${harmonyRenderSwatches(scale)}</div>
+          </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function harmonyExportImage(format) {
+      const cols = harmonyState.colors.length;
+      const swatchW = 240, swatchH = 200, gap = 6;
+      const totalW = cols * swatchW + (cols - 1) * gap;
+      const headerH = 50;
+      const totalH = headerH + swatchH + 30;
+      const dpr = window.devicePixelRatio || 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW * dpr;
+      canvas.height = totalH * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      if (format === 'jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, totalW, totalH);
+      } else {
+        ctx.clearRect(0, 0, totalW, totalH);
+      }
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SILA Color Studio — Harmony', totalW / 2, 34);
+      harmonyState.colors.forEach((c, i) => {
+        const x = i * (swatchW + gap);
+        ctx.fillStyle = c.hex;
+        ctx.fillRect(x, headerH, swatchW, swatchH);
+        ctx.fillStyle = ContrastUtils.getContrastColor(c.rgb.r, c.rgb.g, c.rgb.b);
+        ctx.font = 'bold 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.hex, x + swatchW / 2, headerH + swatchH - 14);
+      });
+      const blobCb = (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sila-harmony.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Экспортировано: sila-harmony.${format}`);
+      };
+      if (format === 'png') {
+        canvas.toBlob(blobCb, 'image/png');
+      } else {
+        canvas.toBlob(blobCb, 'image/jpeg', 0.9);
+      }
+    }
+
     // ==========================================
     // Public API
     // ==========================================

@@ -34,23 +34,27 @@
       <nav class="nav" aria-label="Разделы приложения">
         <div class="nav-indicator" id="navIndicator"></div>
         <button class="nav-item active" type="button" data-section="generator" aria-current="page">
-          <span class="nav-icon">◐</span>
+          <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
           <span>Генератор</span>
         </button>
         <button class="nav-item" type="button" data-section="palette">
-          <span class="nav-icon">◧</span>
+          <span class="nav-icon"><i class="fa-solid fa-swatchbook"></i></span>
           <span>Палитра</span>
         </button>
+        <button class="nav-item" type="button" data-section="harmony">
+          <span class="nav-icon"><i class="fa-solid fa-shapes"></i></span>
+          <span>Гармония</span>
+        </button>
         <button class="nav-item" type="button" data-section="contrast">
-          <span class="nav-icon">◑</span>
+          <span class="nav-icon"><i class="fa-solid fa-circle-half-stroke"></i></span>
           <span>Контраст</span>
         </button>
         <button class="nav-item" type="button" data-section="history">
-          <span class="nav-icon">◷</span>
+          <span class="nav-icon"><i class="fa-solid fa-history"></i></span>
           <span>История</span>
         </button>
         <button class="nav-item" type="button" data-section="settings">
-          <span class="nav-icon">◉</span>
+          <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
           <span>Настройки</span>
         </button>
       </nav>
@@ -67,18 +71,16 @@
 
     <!-- Main Content -->
     <main class="main">
-      <header class="main-header">
-        <div class="header-content">
-          <h1 class="header-title">Генератор палитры</h1>
-          <p class="header-subtitle">Введите любой цвет и получите полную систему оттенков для вашего проекта</p>
-        </div>
-        <div class="header-actions">
-          <button class="btn-icon" id="randomBtn" type="button" title="Случайный цвет" aria-label="Случайный цвет"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-          <button class="btn-icon" id="copyAllBtn" type="button" title="Копировать все" aria-label="Копировать все"><i class="fa-solid fa-copy"></i></button>
-        </div>
-      </header>
-
       <section class="app-view active" data-view="generator">
+        <div class="view-heading view-heading-row">
+          <div>
+            <h1 class="gen-title">Генератор палитры</h1>
+            <p>Введите любой цвет и получите полную систему оттенков для вашего проекта</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-icon" id="copyAllBtn" type="button" title="Копировать все" aria-label="Копировать все"><i class="fa-solid fa-copy"></i></button>
+          </div>
+        </div>
       <!-- Input Section -->
       <section class="input-section">
         <div class="glass-card">
@@ -92,6 +94,7 @@
             <div class="color-picker-btn" id="pickerBtn" title="Выбрать цвет">
               <div class="picker-btn-color" id="pickerBtnColor"></div>
             </div>
+            <button class="btn-icon" id="randomBtn" type="button" title="Случайный цвет" aria-label="Случайный цвет"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
             <div class="custom-picker-popup" id="customPicker">
               <div class="picker-popup-header">
                 <span class="picker-popup-title">Выбор цвета</span>
@@ -296,7 +299,104 @@
           </label>
         </div>
       </section>
+
+      <section class="app-view" data-view="harmony">
+        <div class="view-heading">
+          <h2>Цветовые сочетания</h2>
+          <p>Подбор гармоничных цветов по законам цветового круга.</p>
+        </div>
+        <div class="harmony-layout">
+          <div class="harmony-top-row">
+            <div class="glass-card harmony-root-card">
+              <div class="card-header">
+                <div class="card-title">Базовый цвет</div>
+                <button class="text-button" id="harmonySyncBtn" type="button" title="Использовать активный цвет"><i class="fa-solid fa-link"></i> Связать</button>
+              </div>
+              <div class="harmony-root-row">
+                <input type="text" class="hex-input" id="harmonyHex" value="#FFFFFF" maxlength="7" autocomplete="off">
+                <div class="color-picker-btn" id="harmonyPicker">
+                  <div class="picker-btn-color" id="harmonyPickerColor"></div>
+                </div>
+                <button class="btn-icon" id="harmonyRandomBtn" type="button" title="Случайный цвет" aria-label="Случайный цвет"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+              </div>
+              <div class="harmony-count-row">
+                <span class="harmony-count-label"><i class="fa-solid fa-layer-group"></i> Количество цветов</span>
+                <button class="count-btn" id="harmonyCountDown" type="button" title="Уменьшить">−</button>
+                <span class="count-value" id="harmonyCountDisplay">4</span>
+                <button class="count-btn" id="harmonyCountUp" type="button" title="Увеличить">+</button>
+              </div>
+            </div>
+
+            <div class="glass-card harmony-type-card">
+              <div class="card-header">
+                <div class="card-title">Тип гармонии</div>
+              </div>
+              <div class="harmony-type-body">
+                <canvas class="harmony-wheel" id="harmonyWheel" width="120" height="120"></canvas>
+                <div class="harmony-pills" id="harmonyPills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card harmony-preview-card">
+            <div class="card-header">
+              <div class="card-title">Сочетание</div>
+              <button class="text-button" id="harmonyRegenerateBtn" type="button" title="Сдвинуть оттенок"><i class="fa-solid fa-shuffle"></i> Вариант</button>
+            </div>
+            <div class="harmony-grid" id="harmonyGrid"></div>
+          </div>
+
+          <div class="glass-card harmony-export-card">
+            <div class="card-header">
+              <div class="card-title">Экспорт сочетания</div>
+            </div>
+            <div class="harmony-export-body">
+              <div class="harmony-export-formats">
+                <button class="export-btn" type="button" id="harmonyExportJson">
+                  <span class="export-icon"><i class="fa-solid fa-code"></i></span>
+                  <span>JSON</span>
+                </button>
+                <button class="export-btn" type="button" id="harmonyExportMd">
+                  <span class="export-icon"><i class="fa-brands fa-markdown"></i></span>
+                  <span>Markdown</span>
+                </button>
+                <button class="export-btn" type="button" id="harmonyExportCss">
+                  <span class="export-icon"><i class="fa-brands fa-css3-alt"></i></span>
+                  <span>CSS</span>
+                </button>
+                <button class="export-btn" type="button" id="harmonyExportPng">
+                  <span class="export-icon"><i class="fa-regular fa-image"></i></span>
+                  <span>PNG</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card harmony-palettes-card">
+            <div class="card-header collapse-header" data-target="harmonyPalettesBody" id="harmonyPalettesHeader">
+              <div class="card-title">Палитры 50–900</div>
+              <div style="display:flex;gap:var(--space-2);align-items:center">
+                <button class="export-btn" type="button" id="harmonyExportPalettePng" title="Экспорт всех палитр" style="font-size:var(--text-xs);padding:var(--space-1) var(--space-2)">
+                  <i class="fa-solid fa-download"></i> <span>Все</span>
+                </button>
+                <span class="collapse-icon"><i class="fa-solid fa-chevron-down"></i></span>
+              </div>
+            </div>
+            <div class="harmony-palettes" id="harmonyPalettesBody"></div>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <div class="palette-popup" id="palettePopup" hidden>
+      <div class="palette-popup-header">Экспорт палитры</div>
+      <div class="palette-popup-body">
+        <button class="popup-option" data-format="png" data-palette-idx=""><i class="fa-regular fa-image"></i> PNG</button>
+        <button class="popup-option" data-format="json" data-palette-idx=""><i class="fa-solid fa-code"></i> JSON</button>
+        <button class="popup-option" data-format="css" data-palette-idx=""><i class="fa-brands fa-css3-alt"></i> CSS</button>
+        <button class="popup-option" data-format="md" data-palette-idx=""><i class="fa-brands fa-markdown"></i> MD</button>
+      </div>
+    </div>
 
     <!-- Right Panel -->
     <aside class="right-panel" aria-label="Форматы и экспорт цвета">
